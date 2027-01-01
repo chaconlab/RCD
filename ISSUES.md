@@ -1,8 +1,8 @@
 # RCD issues found during the refactor
 
 Item 1 is open: it changes numerical output and needs the authors' intent, so it is recorded instead
-of patched. The MPI hang of item 2 and items 3 and 4 were fixed on 2026-12-23. Line numbers are for branch `cmake` at
-`d465fa5`. Reproduce the golden runs with `tests/golden/check.sh` (see `tests/golden/README.md`).
+of patched. The MPI hang of item 2 and items 3 and 4 were fixed on 2026-12-23. Line numbers are for branch `cmake` as of
+2026-12-04. Reproduce the golden runs with `tests/golden/check.sh` (see `tests/golden/README.md`).
 
 ---
 
@@ -140,7 +140,7 @@ protects against making things worse; it cannot protect against what is already 
 ### `--presampling` without `--bump_filter` hung (FIXED 2026-12-23)
 
 Two `MPI_Bcast` calls exchange `bump_cutoff`, one per rank, in different branches with different
-guards (line numbers for `refactor/rcd-solid` at `bcbc4b1`):
+guards (line numbers for the `refactor/rcd-solid` branch of the refactor, which no longer exists):
 
 | rank | site | guard |
 |---|---|---|

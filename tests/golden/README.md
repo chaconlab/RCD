@@ -186,7 +186,7 @@ Do not set `-DCMAKE_CXX_COMPILER` to `mpicxx` to get MPI in. The wrapper resolve
 compiler id becomes `GNU`, and the identity guard after `project()` stops the configure, which is
 exactly what it is for.
 
-How far apart the four recorded flavours are, in differing hash rows out of 478 (2026-12-30, chaconlib a152fa3):
+How far apart the four recorded flavours are, in differing hash rows out of 478 (2026-12-30, chaconlib with the `writeVDW`/`writeELE` fix):
 
 | comparison | differing rows |
 |---|---|
@@ -208,18 +208,18 @@ MPI.
   moves 50 hashes. Configure the MPI flavour as documented above, without a prefix path, and check
   with `ldd` that `libopenblas.so.0` is the system one.
 * **Refactors under `icpx`.** The default `-fp-model=fast` lets the compiler reorder arithmetic, so
-  moving the same expressions into a helper (5f97749, `der_anchor`) changes the Intel output by
+  moving the same expressions into a helper (the `der_anchor` split of 2026-12-29) changes the Intel output by
   1e-12 to 1e-9 although gcc, and `-fp-model=precise`, give identical bytes. After a refactor the Intel
   references may need regenerating even when nothing changed numerically.
-  Control: a96d83a and 5f97749, both built with `-DCMAKE_CXX_FLAGS=-fp-model=precise` against the same
-  chaconlib (ded2388), give identical hashes in all 478 rows (every case of the non-MPI Intel flavour at
+  Control: the builds just before and just after that split, both built with
+  `-DCMAKE_CXX_FLAGS=-fp-model=precise` against the same chaconlib (its wording cleanup of 2026-12-28), give identical hashes in all 478 rows (every case of the non-MPI Intel flavour at
   np=1: 406 rows plus 72 KORP rows). The MPI Intel flavours were not rebuilt for this control.
 
 ### Header fields
 
 The `# bin=` line of a reference is informational and is not compared. It now records the binary with
 its `bin/` prefix (`bin/rcd_gcc` in `hashes.txt`, `bin/rcd_mpi_gcc` in the MPI references; the Intel ones
-already had it). Before 75bebdf and b6709a8 it was a free-text note (`hashes.txt`) or the bare name
+already had it). Before the gcc and MPI references were regenerated on 2026-12-30 it was a free-text note (`hashes.txt`) or the bare name
 (`rcd_mpi_gcc`).
 
 ## Regenerating the reference

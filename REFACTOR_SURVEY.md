@@ -1,6 +1,6 @@
 # RCD refactor survey (2026-12-10)
 
-Survey only. No source was changed. Baseline: branch `cmake`, HEAD `d465fa5`.
+Survey only. No source was changed. Baseline: branch `cmake`, as of 2026-12-04.
 
 Methods:
 
@@ -204,20 +204,20 @@ against `HEAD` now runs before the ten-minute golden run.
 
 ### What moved out of `main()`
 
-| commit | unit | what it took over |
+| date | unit | what it took over |
 |---|---|---|
-| `299dff0` | `parse_options()` | the whole TCLAP block and the option globals |
-| `0daedfe`, `b517669`, `35af42d`, `d771682`, `b317d7f` | input/energy loading, potential maps, flanking anchors, clash box, angle grid | the setup stages |
-| `d2f0ac5`, `40bb95c`, `51005b1` | anchor-backbone presence, chain selection, native-backbone presence | repeated presence tests |
-| `4bcfe43` | `SummaryStats` | the 19 per-PDB columns of `results.txt` |
-| `efad6e9` | `BumpFilter` | the five-variable pocket clump behind `pd2_extrabump` |
-| `509e72d` | `find_anchor_indices()` | the anchor-index walk |
-| `0c0c7b6`, `20fd2ce` | `alloc_or_die()` | 16 allocate-or-say-which-failed blocks |
-| `f9acece` | `show_maps()` | the map-dump loop main() had twice |
-| `b25a687` | `write_logbootstrap()` | the `--logbootstrap` curve |
-| `22cf8d3` | `pdb_output_path()` | the per-PDB output path, spelled two ways at 12 sites |
-| `c881e55` | `map_index_h3/h1/h2/l1/l2/l3()` | the six per-energy-model map-index tables |
-| `7682b68` | `in_interval()` (ported from FRODOCK `1bee34c`) | the five interval tests in `libpdb/Condition.cpp` |
+| 2026-12-10 | `parse_options()` | the whole TCLAP block and the option globals |
+| 2026-12-10 and 2026-12-14 (five commits) | input/energy loading, potential maps, flanking anchors, clash box, angle grid | the setup stages |
+| 2026-12-16 (three commits) | anchor-backbone presence, chain selection, native-backbone presence | repeated presence tests |
+| 2026-12-16 | `SummaryStats` | the 19 per-PDB columns of `results.txt` |
+| 2026-12-16 | `BumpFilter` | the five-variable pocket clump behind `pd2_extrabump` |
+| 2026-12-16 | `find_anchor_indices()` | the anchor-index walk |
+| 2026-12-16 (two commits) | `alloc_or_die()` | 16 allocate-or-say-which-failed blocks |
+| 2026-12-16 | `show_maps()` | the map-dump loop main() had twice |
+| 2026-12-16 | `write_logbootstrap()` | the `--logbootstrap` curve |
+| 2026-12-16 | `pdb_output_path()` | the per-PDB output path, spelled two ways at 12 sites |
+| 2026-12-16 | `map_index_h3/h1/h2/l1/l2/l3()` | the six per-energy-model map-index tables |
+| 2026-12-16 | `in_interval()` (ported from FRODOCK, where it was written the same day) | the five interval tests in `libpdb/Condition.cpp` |
 
 `main()` went from 7028 lines to 5292. The file grew slightly (7561 to 7385) because the extracted
 units carry their own signatures and comments.
