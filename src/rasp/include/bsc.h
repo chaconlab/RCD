@@ -23,11 +23,55 @@
 #include <map>
 #include "pdbio.h"
 
-//directory of RASP.ini and the binary rotamer library, set by CMakeLists.txt:
-#ifndef RASP_DATA_PATH
-#define RASP_DATA_PATH "/home/mon/git/sbg/src/rasp"
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <vector>
+#include <unistd.h>
+
+// Directory of RASP.ini and of the binary rotamer library bbdep11.bin. The first of
+// these that holds RASP.ini is used:
+//   1. $RASP_DATA;
+//   2. the directory of the executable;
+//   3. ../src/rasp from the executable (the repository layout: bin/rasp_gcc);
+//   4. RASP_DATA_PATH, only if CMake was given -DRCD_RASP_DATA=<dir>.
+// (It used to be a path compiled in, which broke when the binary moved.)
+static std::vector<std::string> rasp_data_candidates()
+{
+	std::vector<std::string> dirs;
+	const char *env = getenv("RASP_DATA");
+	if(env != NULL && env[0] != '\0')
+		dirs.push_back(env);
+	char exe[4096];
+	ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe)-1);
+	if(n > 0)
+	{
+		exe[n] = '\0';
+		std::string dir(exe);
+		dir = dir.substr(0, dir.find_last_of('/'));
+		dirs.push_back(dir);
+		dirs.push_back(dir + "/../src/rasp");
+	}
+#ifdef RASP_DATA_PATH
+	dirs.push_back(RASP_DATA_PATH);
 #endif
-const string data_path=RASP_DATA_PATH;
+	return dirs;
+}
+
+static std::string rasp_data_dir()
+{
+	std::vector<std::string> dirs = rasp_data_candidates();
+	for(size_t i = 0; i < dirs.size(); i++)
+		if(std::ifstream((dirs[i] + "/RASP.ini").c_str()))
+			return dirs[i];
+	std::cerr << "\nCan not find RASP.ini (and bbdep11.bin). Looked in:" << std::endl;
+	for(size_t i = 0; i < dirs.size(); i++)
+		std::cerr << "  " << dirs[i] << std::endl;
+	std::cerr << "Put both files next to the executable, or set RASP_DATA to their directory." << std::endl;
+	exit(1);
+}
+
+const string data_path=rasp_data_dir();
 
 struct Top
 {

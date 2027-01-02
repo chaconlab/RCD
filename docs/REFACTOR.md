@@ -100,6 +100,12 @@ variables GCC reports as unused, and the command line moved to `chacon::cli`.
 `rang` checks its `/dev/urandom` and Dunbrack-map reads; `rasp`'s `ec.h` keeps, with a comment, the
 comma expression chaconlib's `librasp2` also keeps (it drops `rad[i][k]`).
 
+**`rasp` data lookup (2027-01-02).** `rasp` found `RASP.ini` and `bbdep11.bin` through a path compiled
+in, so a binary built in one place failed anywhere else (the shipped one pointed at a temporary
+directory of another machine). It now looks, in order, in `$RASP_DATA`, in the directory of the
+executable and in `../src/rasp` from it; `RCD_RASP_DATA` only adds a last-resort directory. A
+missing `RASP.ini` stops with the list of places searched and exit status 1 (it was 0).
+
 **Build and test work.** The first CMake build came on 2026-11-05, and the Eclipse files were
 retired on 2026-12-04. The golden harness was added on 2026-12-10 and made independent of where the
 tree is checked out on 2026-12-10 and 2026-12-14; the `-e 5` (KORP) cases came on 2026-12-15, and the

@@ -62,7 +62,7 @@ of the tree if the shipped binaries must stay untouched. `build*/` is git-ignore
 | `RCD_USE_ENV_FLAGS` | `OFF` | Keep `CXXFLAGS`/`CFLAGS`/`CPPFLAGS`/`LDFLAGS` from the environment. By default they are cleared before `project()`, so an active conda environment cannot change the build flags and the numbers with them. |
 | `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rasp` (RASP side-chain repacking) and `rang` (random phi/psi generation). |
 | `RCD_CHACONLIB_TAG` | `6ab147a` | chaconlib commit to build against. |
-| `RCD_RASP_DATA` | `src/rasp` of the repository | Directory of `RASP.ini` and `bbdep11.bin`, compiled into `rasp`. Only with `RCD_BUILD_EXTRA_TOOLS=ON`. |
+| `RCD_RASP_DATA` | empty | Last-resort directory of `RASP.ini` and `bbdep11.bin`, compiled into `rasp`. `rasp` looks first in `$RASP_DATA`, next to its executable and in `../src/rasp` from it, so the repository's `bin/rasp_gcc` needs nothing. Only with `RCD_BUILD_EXTRA_TOOLS=ON`. |
 | `CMAKE_BUILD_TYPE` | `Release` | Keep the default; the optimisation flags of every target are set explicitly in `CMakeLists.txt`, and `CMAKE_CXX_FLAGS_RELEASE` is left empty so no `-DNDEBUG` is added. |
 
 No target is built with `-U_FORTIFY_SOURCE`, so glibc's `_FORTIFY_SOURCE` stays on tree-wide. The old
