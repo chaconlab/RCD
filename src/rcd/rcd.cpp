@@ -171,7 +171,7 @@ struct RcdOptions
 static void parse_options(int argc, char** argv, RcdOptions &o)
 {
 	std::string temp;
-	chacon::CmdLine cmd(argv[0],"RCD program is a fast loop-closure modeling tool based on an improved version of our RCD method "
+	chacon::CmdLine cmd("rcd", "RCD program is a fast loop-closure modeling tool based on an improved version of our RCD method "
 			"[Chys and Chacón (2013)]. Accurate loop ensembles can be easily generated in a few minutes. You just need the "
 			"atomic coordinates (PDB file v3.x, chain ID required), chain ID, and indices of the start/end residues. "
 			"The presence in the PDB file of the N- and C-terminal anchor residues (indices Start-1 "
