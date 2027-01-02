@@ -73,7 +73,7 @@ set(SRC ${CMAKE_SOURCE_DIR}/src)
 # the same as when the sources sat in src/.
 #   local checkout instead of the download:
 #   cmake -B build -DFETCHCONTENT_SOURCE_DIR_CHACONLIB=/path/to/chaconlib
-set(RCD_CHACONLIB_TAG "f0ca4f48456fa5dd70e0063cfdec252a360e9bc3" CACHE STRING "chaconlib commit or tag to build against")
+set(RCD_CHACONLIB_TAG "539136d488f83b783d9142ee6c26ee6bcec636a8" CACHE STRING "chaconlib commit or tag to build against")
 include(FetchContent)
 FetchContent_Declare(chaconlib
   GIT_REPOSITORY https://github.com/chaconlab/chaconlib.git
@@ -241,3 +241,11 @@ if(RCD_BUILD_EXTRA_TOOLS)
   set_target_properties(rasp PROPERTIES OUTPUT_NAME rasp_${_toolchain})
   set_target_properties(rang PROPERTIES OUTPUT_NAME rang_${_toolchain})
 endif()
+
+# libpdb reads mmCIF and gzip files through chaconlib's libstructio (gemmi);
+# every libpdb target this build defines links it (chaconlib REFACTOR.md).
+foreach(_t pdb pdb2)
+  if(TARGET ${_t})
+    target_link_libraries(${_t} PUBLIC chacon::structio)
+  endif()
+endforeach()
