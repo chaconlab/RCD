@@ -208,5 +208,5 @@ The three messages now name the array that failed. Only a run out of memory prin
 `src/rasp`; `-DRCD_RASP_DATA=<dir>` sets another one. It still seeds `rand()` with the time, so two
 runs need not give the same output.
 
-On 2027-01-02 `rasp` was deleted, with its data: nothing ran it (rcd's `--rasp` is parsed and never
-read), and chaconlib's `librasp` and `librasp2` went the same day.
+On 2027-01-02 `rasp` was deleted, with its data: nothing ran it. rcd's `--rasp`, parsed and never
+read, was removed, and chaconlib's `librasp` and `librasp2` went the same day.

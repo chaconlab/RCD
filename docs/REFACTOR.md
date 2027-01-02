@@ -39,7 +39,8 @@ was refactor work.
 
 Two things moved *in*: `rasp` and `rang`, recovered from the frozen sbg tree on 2026-12-21
 and built only with `-DRCD_BUILD_EXTRA_TOOLS=ON`. `rasp` (with `RASP.ini` and `bbdep11.bin`) was
-deleted on 2027-01-02: no script, test or program ran it, and rcd's `--rasp` is parsed and never read.
+deleted on 2027-01-02: no script, test or program ran it. rcd's `--rasp` option, parsed and never read
+(the RASP call it enabled went long before), was removed the same day: passing it is now an error.
 
 ## Build system
 

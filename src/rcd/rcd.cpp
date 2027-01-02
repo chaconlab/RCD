@@ -315,9 +315,6 @@ static void parse_options(int argc, char** argv, RcdOptions &o)
 		SwitchArg SimText("","sim_text", "Enables plain text format for similarities between loops instead of binary. (default=disabled)", false);
 		cmd.add( SimText );
 
-		SwitchArg RaspPost("","rasp", "Enable RASP repacking to obtain heavy-atoms loop models. WARNING: links to bbdep11.bin and RASP.ini files are mandatory! (default=disabled)", false);
-		cmd.add( RaspPost );
-
 		SwitchArg Rmsd_O("","rmsdO", "Disable O in the computation of rmsd with native. (default=enables)", true);
 		cmd.add( Rmsd_O );
 
@@ -2128,10 +2125,6 @@ int main(int argc, char** argv)
 	int total_gen = 0, total_sols = 0;
 	int self_clash_count = 0;
 	int self_clash_count_failed = 0;
-
-	// RASP's variables
-	//	 rmodel rasp_in,rasp_out; // RASP's atomic model of protein
-	string rasp_mut; // repacking mask (the sequence in 1-char per aminoacid format)
 
 	// ICOS initialization stuff...
 	double icosVertices[NVERT][3]; // Icosaedron vertices (size = 1.0)
