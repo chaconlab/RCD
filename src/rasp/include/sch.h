@@ -329,7 +329,8 @@ void SCH::LeafSearch(IV1& Site,map<int,IV1>& pathtmp)
 		}
 		stable_sort(rots.begin(),rots.end(),less<RankInc<float> >());
 		for(j=0;j<(int)rots.size();j++)
-		srot.push_back(rots[j].Int);rots.clear();
+			srot.push_back(rots[j].Int);
+		rots.clear();
 		res.Int=site;res.Ele=srot;srot.clear();
 		reces.push_back(res);
 	}
@@ -344,7 +345,8 @@ void SCH::LeafSearch(IV1& Site,map<int,IV1>& pathtmp)
 	}
 	stable_sort(rots.begin(),rots.end(),less<RankInc<float> >());
 	for(i=0;i<(int)rots.size();i++)
-	srot.push_back(rots[i].Int);rots.clear();
+		srot.push_back(rots[i].Int);
+	rots.clear();
 	Site.assign(1,site);
 	IV2 Rotamer(1,srot);
 	for(i=0;i<(int)reces.size();i++)
@@ -414,7 +416,8 @@ void SCH::RootSearch(IV1& Site)
 		}
 		stable_sort(rots.begin(),rots.end(),less<RankInc<float> >());
 		for(j=0;j<(int)rots.size();j++)
-		srot.push_back(rots[j].Int);rots.clear();
+			srot.push_back(rots[j].Int);
+		rots.clear();
 		res.Int=site;res.Ele=srot;srot.clear();
 		reces.push_back(res);
 	}

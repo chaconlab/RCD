@@ -69,8 +69,10 @@ int SEC::EnergyFR()
 		for(k=5;k<(int)bcbn[i].At.size();k++)
 		for(l=0;l<(int)Frm.size();l++)
 		{
+			// BUG kept: this was "(rad[i][k],Frm[i].vdw[0])", a comma expression that drops rad[i][k]
+			// (the same as chaconlib src/librasp2/ec.cpp, docs/REFACTOR.md there)
 			EnS[i][j]+=VdWEnergy(Distance(Frm[l].xyz,sdcn[i][j][k-5])
-			/(rad[i][k],Frm[i].vdw[0]),sqrt(wdp[i][k]*Frm[i].vdw[1]));
+			/Frm[i].vdw[0],sqrt(wdp[i][k]*Frm[i].vdw[1]));
 		}
 	}
 	Frm.clear();

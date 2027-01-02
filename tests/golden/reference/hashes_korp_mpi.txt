@@ -5,6 +5,11 @@
 #   (RUNPATH) instead of the system one, and dgelsd then differs in the last digits. Built with the
 #   MPI toolchain only (no prefix path), the unchanged old sources reproduce the old reference.
 #   Against the gcc reference only the 15 _stdout rows differ at np=1, as when first recorded.
+# Updated 2027-01-02: only the results.txt rows. main() now starts "reverse" at 0; it was read
+#   unset into the "Reverse loop closure" line of the summary, which printed 0 or 1 by chance.
+#   Each changed row was checked to differ from the old file by that one line alone; the
+#   other rows are unchanged. The intel and np2 references still hold the old results.txt
+#   rows: regenerate them with --update on those toolchains.
 # korp_sha256=8c586500f80ad31f297652e050d391702a01927ee58d598017650ef2e0fbf971
 s12_korp	0	1a8dA_closed.pdb	bfb8c78924065c505739409ec012a810db1af387f10222990b6b84657a712036
 s12_korp	0	1a8dA_dh.txt	ac29e1d09c30baa553e35b22318f0b6d76614f02d6024e00e163af089855953e
@@ -28,7 +33,7 @@ s12_korp	0	1arbA_native.txt	f6ba5d5912dd507194afadbc19d6f4da94cb9d91c640ff31cf45
 s12_korp	0	1arbA_rmsd.txt	a28157f48d8a4911c42fda9d268cee2674bfd00e1577d96e6cf6e5abe222b16b
 s12_korp	0	1arbA_std.txt	a09091c97b68f2c6f43106a4553c646adad8431086717618afa9dfb96f514ad4
 s12_korp	0	1arbA_val.txt	c105ad97f42646354c1c8bc23af3d7a5230b169bd74e47ee61fc5cc3f82b246a
-s12_korp	0	results.txt	85fdef1e3b0518582df68aae9d698a6edbccb2bcf2f43ac357836bf579adea62
+s12_korp	0	results.txt	8bf1917ece95b17103e12073143663f441b9a96d3f75b4dd4e8047becee283e0
 s12_korp	0	_stdout	49e31c35082424880fec9532736e2639da2bfe37bd5d6053f2718aafab84ae69
 s12_korp_iterative	0	1a8dA_closed.pdb	5990c49381e0b0c295e1edf67a32a741140720fab5433c17304759856b1521e7
 s12_korp_iterative	0	1a8dA_dh.txt	b2af7a206290c546f71b8e71b532ae3b16516fd79f2550280644ace3cddd4c03
@@ -52,7 +57,7 @@ s12_korp_iterative	0	1arbA_native.txt	f6ba5d5912dd507194afadbc19d6f4da94cb9d91c6
 s12_korp_iterative	0	1arbA_rmsd.txt	88ff473e2a025dac1cc5f4805c7290ea73fe2c7cc2f21492ccd92ec26a66c8f4
 s12_korp_iterative	0	1arbA_std.txt	a09091c97b68f2c6f43106a4553c646adad8431086717618afa9dfb96f514ad4
 s12_korp_iterative	0	1arbA_val.txt	e610005d215b5122a1477fc838d972178c577ea3a900179874784be3060b8bcc
-s12_korp_iterative	0	results.txt	5bfce1a510cdd777b0c443694ca5ec2e996b2d07e5f77f270e7ca62fcfa2034e
+s12_korp_iterative	0	results.txt	6d1e62628005e46371fff02b1ebea0f404ed470d2327e1b79e3fed5119e69b86
 s12_korp_iterative	0	_stdout	4aea37221b83a277bf895b102658930b96956350e18c7fe7d86b03b1a3c054f4
 s12_korp_linear	0	1a8dA_closed.pdb	bfb8c78924065c505739409ec012a810db1af387f10222990b6b84657a712036
 s12_korp_linear	0	1a8dA_dh.txt	ac29e1d09c30baa553e35b22318f0b6d76614f02d6024e00e163af089855953e
@@ -76,5 +81,5 @@ s12_korp_linear	0	1arbA_native.txt	f6ba5d5912dd507194afadbc19d6f4da94cb9d91c640f
 s12_korp_linear	0	1arbA_rmsd.txt	a28157f48d8a4911c42fda9d268cee2674bfd00e1577d96e6cf6e5abe222b16b
 s12_korp_linear	0	1arbA_std.txt	a09091c97b68f2c6f43106a4553c646adad8431086717618afa9dfb96f514ad4
 s12_korp_linear	0	1arbA_val.txt	c105ad97f42646354c1c8bc23af3d7a5230b169bd74e47ee61fc5cc3f82b246a
-s12_korp_linear	0	results.txt	85fdef1e3b0518582df68aae9d698a6edbccb2bcf2f43ac357836bf579adea62
+s12_korp_linear	0	results.txt	8bf1917ece95b17103e12073143663f441b9a96d3f75b4dd4e8047becee283e0
 s12_korp_linear	0	_stdout	49e31c35082424880fec9532736e2639da2bfe37bd5d6053f2718aafab84ae69

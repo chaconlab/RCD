@@ -1832,7 +1832,8 @@ int main(int argc, char** argv)
 	// ------------------------------------------------
 	// PROGRAM VARIABLES
 	// ------------------------------------------------
-	int reverse;	    // to set algorithm in forward or backward mode
+	int reverse = 0;   // to set algorithm in forward or backward mode (0 = forward until a
+	                   // switching protocol sets it; it used to start unset, and the summary printed it)
 	int reverse_input;  // to set algorithm in forward or backward mode
 
 

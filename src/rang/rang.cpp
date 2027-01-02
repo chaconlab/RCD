@@ -12,6 +12,7 @@
 #include <cli/CmdLine.h>
 #include "libtools/include/Mersenne.h"
 #include "libpdb/include/ResIni.h"
+#include "libtools/include/checked_io.h" // chacon::read_exact
 
 #define NAAS 21 // Number of aminoacids (20 + Cis-PRO)
 
@@ -24,7 +25,7 @@ using namespace TCLAP;
 void parseOptions(int argc, char** argv);
 /*==============================================================================================*/
 
-void write_array(char *file, float *array, int size);
+void write_array(const char *file, float *array, int size);
 void rang_index2D(float *pdf_accum, int size, int step, float *phi, float *psi);
 void rang_index2D_dun(float *pdf_accum, int size, int step, float *phi, float *psi);
 float **read_warwick(char *file, int size, int step);
@@ -32,7 +33,7 @@ float *****read_dunbrack(char *file, int size, int step);
 float *****read_dunbrack(char *file, int *p_size, float *p_step);
 float **MatrixProduct(float **M1, float **M2, int size);
 float **MatrixDivision(float **M1, float **M2, int size);
-void write_dunbrack(char *file, float *****pdfs, int size, float step);
+void write_dunbrack(const char *file, float *****pdfs, int size, float step);
 float *accunorm(float **pdf, int size);
 
 char file_pdb[300]; // Input PDB file
@@ -63,7 +64,7 @@ int main(int argc, char *argv[])
 		fprintf(stderr, "Error! Could not open /dev/urandom for read\n");
 		exit(2);
 	}
-	fread(b,1,4,fp);
+	chacon::read_exact(b,1,4,fp,"/dev/urandom");
 	l |= b[0] & 0xFF;
 	l <<= 8;
 	l |= b[1] & 0xFF;
@@ -83,8 +84,8 @@ int main(int argc, char *argv[])
 	int size=72; // 2D pdb side length
 	float step=5; // increment --> Depends on data set
 	float *****pdfs; // Pointer to pointer array
-	float *acc;
-	int cen,sid,lef,rig;
+	float *acc = NULL;
+	int cen = 0,sid,lef,rig;
 
 	// Mode CLR, CL, or CR
 	if(mode != 1)
@@ -175,10 +176,10 @@ int main(int argc, char *argv[])
 		while( fgets(line,100,f_pdb) != NULL ) // Reads the whole file (line by line)
 		{
 			seq = (char *) realloc(seq,sizeof(char)*4*(n+1));
-			strncpy(seq+4*n,line+17,3);
+			snprintf(seq+4*n,4,"%.3s",line+17); // the residue name (strncpy with the same bound)
 			seq[4*n+3]='\0';
 			res = (int *) realloc(res,sizeof(int)*(n+1));
-			strncpy(num,line+22,4);
+			snprintf(num,5,"%.4s",line+22); // the residue number (strncpy with the same bound)
 			res[n]=atoi(num); // Convert string into integer
 			fprintf(stderr,"%d %s \n",*(res+n),seq+4*n);
 			n++;
@@ -249,7 +250,7 @@ int main(int argc, char *argv[])
 }
 // END MAIN ------------------------------------------------------------------
 
-void write_array(char *file, float *array, int size )
+void write_array(const char *file, float *array, int size )
 {
 	FILE *f_fich; // File handler
 	if( !(f_fich = fopen(file,"w")) )
@@ -434,7 +435,7 @@ float *****read_dunbrack(char *file, int size, int step)
 	return pdfs;
 }
 
-void write_dunbrack(char *file, float *****pdfs, int size, float step)
+void write_dunbrack(const char *file, float *****pdfs, int size, float step)
 {
 	FILE *f_map; // File handler
 	if( !(f_map = fopen(file,"wb")) ) // Write binary file
@@ -466,8 +467,8 @@ float *****read_dunbrack(char *file, int *p_size, float *p_step)
 	}
 
 	// Write header with "size" and "step"
-	fread(p_size,sizeof(int),1,f_map);
-	fread(p_step,sizeof(float),1,f_map);
+	chacon::read_exact(p_size,sizeof(int),1,f_map,"the Dunbrack map header");
+	chacon::read_exact(p_step,sizeof(float),1,f_map,"the Dunbrack map header");
 
 	// Memory allocation
 	float *****pdfs; // 5*pointer containing all pdfs
@@ -502,7 +503,7 @@ float *****read_dunbrack(char *file, int *p_size, float *p_step)
 		for( int lr=0; lr<2; lr++)
 			for( int s=0; s<NAAS+1; s++)
 				for( int i=0; i<*p_size; i++)
-					fread(pdfs[c][lr][s][i], sizeof(float), *p_size, f_map); // write data
+					chacon::read_exact(pdfs[c][lr][s][i], sizeof(float), *p_size, f_map, "the Dunbrack map"); // read data
 
 	fclose(f_map);
 	return pdfs;

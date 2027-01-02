@@ -21,7 +21,7 @@ extraction, on 2026-12-30, recorded 4764).
 | Original state | an empty repository (2024-06-20) with its content in the "Version 0.0" commit (2026-11-05, the upstream import) |
 | Build before | Eclipse CDT generated makefiles per module and configuration (`Release_gcc`, `Release_intel`, `Release_MPI_gcc`), driven by hand; `compile_rcd.sh` wrapped them until the first CMake build (2026-11-05) |
 | Version now | `main`. On 2027-01-01 the history was squashed into a single commit, so the commits this record describes are no longer in git; they are identified below by date and content. |
-| chaconlib pin | `ef65f4c` (`RCD_CHACONLIB_TAG`, full `ef65f4cb42d8996ff93ac88614259bb863d631a6`) |
+| chaconlib pin | `6ab147a` (`RCD_CHACONLIB_TAG`, full `6ab147a7ac5ec0e094f56f67d1713d628927c6dd`) |
 
 The last commit of the imported state was "README: add MPI quick test" (2026-11-05). Everything after it
 was refactor work.
@@ -95,6 +95,11 @@ replaces 13 copies of `emodel == 1 || 5 || 56 || 6`.
 identifiers, comments and debug file names. On 2026-12-29 commented-out code was removed, then the
 variables GCC reports as unused, and the command line moved to `chacon::cli`.
 
+**Compiler warnings (2027-01-02).** rcd, `rasp` and `rang` build without a warning under gcc 13 with
+`-Wall -Wextra` (`-fpermissive` and the `-Wno-*` flags are gone); `RCD_WERROR=ON` makes one an error.
+`rang` checks its `/dev/urandom` and Dunbrack-map reads; `rasp`'s `ec.h` keeps, with a comment, the
+comma expression chaconlib's `librasp2` also keeps (it drops `rad[i][k]`).
+
 **Build and test work.** The first CMake build came on 2026-11-05, and the Eclipse files were
 retired on 2026-12-04. The golden harness was added on 2026-12-10 and made independent of where the
 tree is checked out on 2026-12-10 and 2026-12-14; the `-e 5` (KORP) cases came on 2026-12-15, and the
@@ -102,7 +107,7 @@ MPI, Intel and Intel+MPI references on 2026-12-16.
 
 ## Behaviour changes
 
-Four things can change an output. Everything else in the history is a move.
+Five things can change an output. Everything else in the history is a move.
 
 | Change | Date | New reference |
 |---|---|---|
@@ -110,6 +115,7 @@ Four things can change an output. Everything else in the history is a move.
 | Three allocation-failure messages named a different array from the one being allocated. | 2026-12-23 (same commit) | only an out-of-memory run prints them |
 | `rasp` read `RASP.ini` and `bbdep11.bin` from `/home/mon/git/sbg/src/rasp`. CMake now compiles in `src/rasp` of the repository. | 2026-12-23 (same commit) | none; `rasp` is not in the golden suite |
 | Interior Ile/Val residues take the Ile/Val valence angles, and the libpdb/libfrm/libvolume fixes around it, from two chaconlib pin updates. | 2026-12-30 | the gcc, MPI, Intel and Intel+MPI references were regenerated the same day, in three commits |
+| `main()` read `reverse` unset into the "Reverse loop closure" line of `results.txt` (it is set per loop later, by the switching protocol); it starts at 0 now, so the line reads 0. Found when the build moved to `-Wall -Wextra` without `-Wno-maybe-uninitialized`. | 2027-01-02 | `results.txt` rows of `reference/hashes.txt`, `hashes_mpi.txt`, `hashes_korp.txt`, `hashes_korp_mpi.txt`, each checked to differ by that line alone; the Intel and np2 references still need `--update` on those toolchains |
 
 The other four chaconlib pin updates of 2026-12-30 (the first for the heap overflow with long file
 paths) moved the shared code without regenerating any reference, which is the check that they changed no output.

@@ -61,7 +61,7 @@ of the tree if the shipped binaries must stay untouched. `build*/` is git-ignore
 | `RCD_INTEL` | `OFF` | Use Intel `icpx` and MKL instead of the compiler CMake finds and LAPACK. Every target is `-O3`; libraries add `-inline-level=2`. |
 | `RCD_USE_ENV_FLAGS` | `OFF` | Keep `CXXFLAGS`/`CFLAGS`/`CPPFLAGS`/`LDFLAGS` from the environment. By default they are cleared before `project()`, so an active conda environment cannot change the build flags and the numbers with them. |
 | `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rasp` (RASP side-chain repacking) and `rang` (random phi/psi generation). |
-| `RCD_CHACONLIB_TAG` | `ef65f4c` | chaconlib commit to build against. |
+| `RCD_CHACONLIB_TAG` | `6ab147a` | chaconlib commit to build against. |
 | `RCD_RASP_DATA` | `src/rasp` of the repository | Directory of `RASP.ini` and `bbdep11.bin`, compiled into `rasp`. Only with `RCD_BUILD_EXTRA_TOOLS=ON`. |
 | `CMAKE_BUILD_TYPE` | `Release` | Keep the default; the optimisation flags of every target are set explicitly in `CMakeLists.txt`, and `CMAKE_CXX_FLAGS_RELEASE` is left empty so no `-DNDEBUG` is added. |
 
