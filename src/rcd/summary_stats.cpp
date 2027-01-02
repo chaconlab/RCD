@@ -29,6 +29,20 @@ void SummaryStats::allocate(int n)
 	extra_clashes	= new Stat(n); // number of times there was an extra-clash (clashes with map)
 }
 
+void SummaryStats::release()
+{
+	Stat *cols[SUMMARY_COLUMNS] = {
+		rmsd_avg, rmsd_sig, rmsd_min,
+		rmsd_05, rmsd_10, rmsd_15, rmsd_20, rmsd_25, rmsd_30,
+		counter, time, con,
+		trialF, trialB, sucF, sucB,
+		anchor_rmsd,
+		intra_clashes, extra_clashes
+	};
+	for(int c = 0; c < SUMMARY_COLUMNS; c++)
+		delete cols[c];
+}
+
 void SummaryStats::gather(double *out, Kind kind, int i)
 {
 	Stat *cols[SUMMARY_COLUMNS] = {

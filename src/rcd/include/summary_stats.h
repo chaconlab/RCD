@@ -28,6 +28,8 @@ public:
 
 	// One Stat array per column, each sized for n PDBs.
 	void allocate(int n);
+	// Deletes what allocate() created.
+	void release();
 
 	// One row of the table. name is the first field: the PDB name for a per-PDB row,
 	// then "Average" and "Sigma" for the two summary rows. sequence is printed only

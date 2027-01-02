@@ -870,6 +870,8 @@ static void flanking_residues(Macromolecule *protein, int sel_Ch, int start, int
 			atom->getPosition(NtCf);
 	}
 	delete iter3;
+	delete_selection(ntloop1); // shares the atoms of "protein"
+	delete nconds1; // also deletes ncond1
 
 	NtC[0] = (double) NtCf[0];
 	NtC[1] = (double) NtCf[1];
@@ -904,6 +906,8 @@ static void flanking_residues(Macromolecule *protein, int sel_Ch, int start, int
 		// Load here Ct coordinates into coaux
 	}
 	delete iter3;
+	delete_selection(ctloop1);
+	delete tconds1;
 
 	CtN[0] = (double) CtNf[0];
 	CtN[1] = (double) CtNf[1];
@@ -935,6 +939,7 @@ static char *anchor_backbone_sequence(Macromolecule *protein, int sel_Ch, int re
 	cond->add(" C  ");
 	conds->add(cond);
 	Macromolecule * anchorloop=protein->select(conds);
+	delete conds; // also deletes cond; the selection does not keep them
 	if(output_debug)
 		anchorloop->writePDB(debug_pdb);
 	if (anchorloop->get_num_atoms()!=3)
@@ -1004,7 +1009,7 @@ static void find_anchor_indices(Macromolecule *mole2, int start, int end, char i
 // in the file falls back to the first chain too; the line printed differs between those
 // two cases, so both stay.  Returns the selected chain index and hands back the letter
 // actually in use through chain_letter, which the KORP arrays and the loop bookkeeping
-// below both read.  Moved verbatim out of main; the pdbIter is left allocated as it was.
+// below both read.  Moved verbatim out of main; the pdbIter is deleted before returning.
 static int select_chain(Macromolecule *protein, char requested, int pid, char *chain_letter)
 {
 	Chain *ch;
@@ -1032,6 +1037,7 @@ static int select_chain(Macromolecule *protein, char requested, int pid, char *c
 	else
 		if(pid==0)
 			printf("rcd> Select chain %c\n", *chain_letter);
+	delete iter_ch;
 	return sel_Ch;
 }
 
@@ -2321,7 +2327,7 @@ int main(int argc, char** argv)
 		Macromolecule *protein = new Macromolecule("pdb");
 		Macromolecule *mol = new Macromolecule("pdb1");	//  macromolecule object to obtain protein coordinates
 
-		char *seq;
+		char *seq=NULL;
 		protein->readPDB(pdbfile[i_pdb].string);
 		if(delHydrogens_switch)
 		{
@@ -2418,7 +2424,8 @@ int main(int argc, char** argv)
 			for(int x=1; x<(nr_atoms_loop/3-1); x++) {
 			   if ( di[x*7+2] > -10  && di[x*7+2] < 10) 
 			     seq[x+1] = tolower(seq[x+1]);
-			}	
+			}
+			free(di); // all_dihedrals() allocates it	
 		       if(pid==0)
 				fprintf(stderr,"rcd> Sequence from PDB: seq= %s\n",seq);
 				 
@@ -2455,7 +2462,7 @@ int main(int argc, char** argv)
 
 		int *iseql=NULL; // mobile loop sequence in integer indices
 		int *iseqe=NULL; // non-mobile (environment) sequence in integer indices
-		float *coorde; // array with the coordinates of the non-mobile region (environment)
+		float *coorde=NULL; // array with the coordinates of the non-mobile region (environment)
 		int nseqe = 0; // Number of environment residues
 		int anchorNt = 0,anchorCt = 0;
 		if(emodel == 1 || emodel == 5 || emodel == 56) // ICOSA or KORP per-PDB stuff...
@@ -2469,6 +2476,7 @@ int main(int argc, char** argv)
 			if(pid==0)
 				printf( "rcd> Selecting non-mobile residues (ichain= %d), i.e. excluding residues from %d to %d\n", sel_Ch, start+1, end-1 );
 			Macromolecule *mole = protein->select_cpy(myncac2,false); // inverse selection
+			delete myncac2; // also deletes myncac
 			Conditions *conds= new Conditions();
 			Condition *cond= new Condition(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1);
 			cond->add(" N  ");
@@ -2476,6 +2484,7 @@ int main(int argc, char** argv)
 			cond->add(" C  ");
 			conds->add(cond);
 			Macromolecule *mole2 = mole->select_cpy(conds);
+			delete conds; // also deletes cond
 			delete mole;
 
 			if(emodel == 5 || emodel == 56) // KORP
@@ -2504,6 +2513,8 @@ int main(int argc, char** argv)
 		cond->add(" CB ");
 		conds2->add(cond);
 		Macromolecule *loop2 = protein->select(conds2);
+		conds2->clear(); // "cond" is also in "conds", which deletes it at the end of this PDB
+		delete conds2;
 
 		check_native_backbone(loop, start, end, pid, rmsd_O, native, present_seq);
 
@@ -2535,6 +2546,7 @@ int main(int argc, char** argv)
 		ncondOX->add(" O  ");
 		ncondsOX->add(ncondOX);
 		Macromolecule * ntOX=protein->select(ncondsOX);
+		delete ncondsOX; // also deletes ncondOX
 		if(output_debug)
 			ntOX->writePDB("loop_O.pdb");
 		if (pid==0 && ntOX->get_num_atoms()!=1)
@@ -2663,6 +2675,7 @@ int main(int argc, char** argv)
 			if(output_debug)
 				ntloop->writePDB("nloop.pdb");
 
+			free(seq); // replaced below by the sequence with the anchors
 			seq=ntloop->get_sequence(); // "seq" contains loop+anchors sequence, and "pdbfile[i_pdb].sequence" the loop only sequence.
 
 			for (int i = nr_loop; i >= 0; i--)
@@ -2961,13 +2974,16 @@ int main(int argc, char** argv)
 				condC->add(condc2);
 				}
 			}
+		delete iter_ch;
 
 
 
 
 
 
+		delete mol; // the empty placeholder allocated next to "protein"
 		mol=protein->select_cpy(condC, false);  // full coordinates without anchors (except mobile loop)
+		delete condC; // also deletes condc and condc2
 		Macromolecule *box = mol->select_Box(centroid,xam);
 
 		Macromolecule *box2 = NULL;
@@ -2995,6 +3011,7 @@ int main(int argc, char** argv)
 			}
 			ncondsT->add(ncondT);
 			box2 = box->select(ncondsT,true,true); // positive selection of protein/nucleic but including ALL Heteros
+			delete ncondsT; // also deletes ncondT
 			vol = box2->project_radiusVDW(stepsize,1,false,softness); // softness --> VdW radius factor
 		}
 
@@ -3025,7 +3042,10 @@ int main(int argc, char** argv)
 
 
 
-		delete box; // "box" not needed anymore
+		// "box" (and "box2", selected from it) share the atoms of "mol", which owns them:
+		// free only their containers, mol's atoms are freed with mol at the end of this PDB.
+		delete_selection(box2);
+		delete_selection(box); // "box" not needed anymore
 
 		// PD2 Bump filtering stuff
 		BumpFilter bump;	// pocket arrays for the extra-bump term (bump_filter.h)
@@ -3653,6 +3673,7 @@ int main(int argc, char** argv)
 			{
 				// Get the most likely Phi, if bestphi=true, (or Psi if bestphi=false) for a given Psi (or Phi) "index" from a PDF distribution "map" of side "size2D".
 				iphi = angle2index(dihedral_angle_i[2],size2D);
+				MatrixFree(binmaps[0], size2D); // replaced just below
 				if (ab_switch && map_index[0]>=0) {
 					binmaps[0] = map_mergeh3(h3maps, maps[0], map_index[0],  size2D,  merge_index[0]); // pos 92 C
 				}
@@ -3687,6 +3708,7 @@ int main(int argc, char** argv)
 
 				// Get the most likely Phi, if bestphi=true, (or Psi if bestphi=false) for a given Psi (or Phi) "index" from a PDF distribution "map" of side "size2D".
 				ipsi = angle2index(dihedral_angle_i[0],size2D);
+				MatrixFree(binmaps[nr_loop+1], size2D); // replaced just below
 				if (ab_switch && map_index[nr_loop+1]>=0)
 					binmaps[nr_loop+1] = map_mergeh3(h3maps, maps[nr_loop+1], map_index[nr_loop+1],  size2D,  merge_index[nr_loop+1]); // pos 92
 				else
@@ -5593,16 +5615,19 @@ int main(int argc, char** argv)
 				fprintf(stderr,"Worker %d sending \"dihedrals\" for pdb %d\n",pid,i_pdb);
 			MPI_Send( dihedrals_sol, cycles * nr_atoms_loop, MPI_DOUBLE, 0, 3, MPI_COMM_WORLD); // Sending data chunk...
 			free(dihedrals_sol);
+			dihedrals_sol = NULL; // freed again (no-op) at the end of this PDB
 
 			if(!server)
 				fprintf(stderr,"Worker %d sending \"valence\" for pdb %d\n",pid,i_pdb);
 			MPI_Send( valence_sol, cycles * nr_atoms_loop, MPI_DOUBLE, 0, 4, MPI_COMM_WORLD); // Sending data chunk...
 			free(valence_sol);
+			valence_sol = NULL; // freed again (no-op) at the end of this PDB
 
 			if(!server)
 				fprintf(stderr,"Worker %d sending \"length\" for pdb %d\n",pid,i_pdb);
 			MPI_Send( length_sol, cycles * nr_atoms_loop, MPI_DOUBLE, 0, 5, MPI_COMM_WORLD); // Sending data chunk...
 			free(length_sol);
+			length_sol = NULL; // freed again (no-op) at the end of this PDB
 
 			if(!server)
 				fprintf(stderr,"Worker %d sending \"energies\" for pdb %d\n",pid,i_pdb);
@@ -6081,7 +6106,7 @@ int main(int argc, char** argv)
 			}
 			frmsd->compute(); // Mon: consider removal...
 		}
-		delete(loop);
+		delete_selection(loop); // shares the atoms of "protein", deleted at the end of this PDB
 
 
 
@@ -6384,13 +6409,37 @@ int main(int argc, char** argv)
 		{
 			free(iaa);
 			iaa=NULL;
+			// maps[] and binmaps[] are 2D maps (size2D rows each); ramaps[] only points into allmaps
 			for(int i=0; i<nr_loop+2; i++)
-				free(maps[i]);
+			{
+				MatrixFree(maps[i], size2D);
+				MatrixFree(binmaps[i], size2D);
+			}
 			free(maps);
 			maps=NULL;
+			free(binmaps);
+			binmaps=NULL;
+			free(ramaps);
+			ramaps=NULL;
+			free(rama_cutoff);
+			free(map_index);
+			free(rama_thr_index);
+			free(merge_index);
+			if(accs_phi != NULL) // inside_rand pre-calculations
+			{
+				for(int j=0; j<nr_loop+2; j++)
+				{
+					MatrixFree(accs_phi[j], size2D);
+					MatrixFree(accs_psi[j], size2D);
+				}
+				free(accs_phi);
+				free(accs_psi);
+				free(acc);
+				acc=NULL;
+			}
 		}
 
-		if (ramachandran_check_aux == 2 || ramachandran_inside_aux == 2)
+		if (accs != NULL) // built together with the Rama maps
 		{
 			for(int i=0; i<nr_loop+2; i++)
 				free(accs[i]);
@@ -6556,7 +6605,33 @@ int main(int argc, char** argv)
 		delete[] prearray5;
 		delete[] prearray6;
 
+		delete co_dummy;
+		delete p1co_dummy;
+		free(dihedrals_sol); // NULL after an MPI worker sent them
+		free(valence_sol);
+		free(length_sol);
 
+		free(seq);
+		free(seq_nt);
+		free(seq_ct);
+		free(seq_nt1); // flanking_residues() outputs
+		free(seq_ct1);
+		free(secu); // its entries point into the static AA table
+		free(seq_num);
+		free(iseql);
+		free(iseqe);
+		free(coorde);
+		free(frames);
+		frames=NULL; // declared before the PDB loop
+
+		// Selections share the atoms of "protein": free their containers before protein itself
+		delete_selection(loop2); // ("loop" went right after the RMSDs)
+		delete_selection(ntloop);
+		delete_selection(ctloop);
+		delete_selection(ntOX);
+		delete conds; // also deletes cond (conds2 already let go of it)
+		delete mol; // own copy (select_cpy)
+		delete protein;
 
 	}	// INFO: Single PDB run completed
 
@@ -6608,6 +6683,33 @@ if (pid==0 && switch_file==1)	//	Write parameter settings to summary report
 
 	delete[] angle_phi;
 	delete[] angle_psi;
+
+	// Last PDB's Stat objects (each PDB deletes the previous ones and creates new ones)
+	delete energies;
+	delete energies_intra;
+	delete energies_extra;
+	delete scores;
+
+	// Energy tables loaded once before the PDB loop
+	if(loco != NULL)
+	{
+		for(int i=0; i<NAASloco; i++)
+		{
+			for(int j=0; j<NAASloco; j++)
+			{
+				for(int k=0; k<NDIS; k++)
+					free(loco[i][j][k]);
+				free(loco[i][j]);
+			}
+			free(loco[i]);
+		}
+		free(loco);
+	}
+	freeKORP(korpmap); // NULL-safe
+	free_allrama(allmaps, rama_model, size2D);
+	free_dunbrack(pdfs, size2D);
+	stats.release();
+	delete timer1;
 
 	free(pdbfile);		//:TODO: ASK WHETHER CORRECTLY DEALLOCATED?
 	if(pid==0)
