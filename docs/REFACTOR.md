@@ -38,7 +38,8 @@ was refactor work.
 | `src/libenergy/loco.score`, `src/libenergy/dunbrack.bin` | kept, in place | they are data, and they are the paths users pass to `-x` and `--energy_file` |
 
 Two things moved *in*: `rasp` and `rang`, recovered from the frozen sbg tree on 2026-12-21
-and built only with `-DRCD_BUILD_EXTRA_TOOLS=ON`.
+and built only with `-DRCD_BUILD_EXTRA_TOOLS=ON`. `rasp` (with `RASP.ini` and `bbdep11.bin`) was
+deleted on 2027-01-02: no script, test or program ran it, and rcd's `--rasp` is parsed and never read.
 
 ## Build system
 
@@ -47,10 +48,9 @@ had none; rcd is pointed at its data files at run time).
 
 * The libraries are static, built from the chaconlib components, and stay in `<build dir>/lib`.
 * Executables go to `${CMAKE_SOURCE_DIR}/bin`, named after the flavour: `rcd_gcc`, `rcd_mpi_gcc`,
-  `rcd_intel`, `rcd_mpi_intel`, plus `rasp_<flavour>` and `rang_<flavour>` for the extras. There is no
+  `rcd_intel`, `rcd_mpi_intel`, plus `rang_<flavour>` for the extra. There is no
   `RCD_BIN_DIR` option, so every build tree against one checkout writes the same files.
-* Options: `RCD_MPI`, `RCD_INTEL`, `RCD_USE_ENV_FLAGS`, `RCD_BUILD_EXTRA_TOOLS`, `RCD_CHACONLIB_TAG`,
-  and `RCD_RASP_DATA` when the extras are on.
+* Options: `RCD_MPI`, `RCD_INTEL`, `RCD_USE_ENV_FLAGS`, `RCD_BUILD_EXTRA_TOOLS`, `RCD_CHACONLIB_TAG`.
 * Flags are stated per target, from the old `subdir.mk` files: `-O2` for `tools` and `pdb`, `-O3` for
   the rest, `-g -Wall -fmessage-length=0` on GCC, and `-fno-omit-frame-pointer` on `tools` alone
   because its old makefile had it. `CMAKE_CXX_FLAGS_RELEASE` is deliberately empty, so CMake adds no
@@ -97,14 +97,10 @@ variables GCC reports as unused, and the command line moved to `chacon::cli`.
 
 **Compiler warnings (2027-01-02).** rcd, `rasp` and `rang` build without a warning under gcc 13 with
 `-Wall -Wextra` (`-fpermissive` and the `-Wno-*` flags are gone); `RCD_WERROR=ON` makes one an error.
-`rang` checks its `/dev/urandom` and Dunbrack-map reads; `rasp`'s `ec.h` keeps, with a comment, the
-comma expression chaconlib's `librasp2` also keeps (it drops `rad[i][k]`).
+`rang` checks its `/dev/urandom` and Dunbrack-map reads.
 
-**`rasp` data lookup (2027-01-02).** `rasp` found `RASP.ini` and `bbdep11.bin` through a path compiled
-in, so a binary built in one place failed anywhere else (the shipped one pointed at a temporary
-directory of another machine). It now looks, in order, in `$RASP_DATA`, in the directory of the
-executable and in `../src/rasp` from it; `RCD_RASP_DATA` only adds a last-resort directory. A
-missing `RASP.ini` stops with the list of places searched and exit status 1 (it was 0).
+**`rasp` data lookup, then removal (2027-01-02).** `rasp` found its data through a path compiled in;
+it was made to look next to its executable, and later the same day deleted as unused.
 
 **Build and test work.** The first CMake build came on 2026-11-05, and the Eclipse files were
 retired on 2026-12-04. The golden harness was added on 2026-12-10 and made independent of where the

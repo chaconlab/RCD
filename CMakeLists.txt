@@ -221,37 +221,24 @@ set_target_properties(rcd PROPERTIES OUTPUT_NAME ${_exe})
 # and the data files in src/, and rcd is pointed at them at run time with -x /
 # --energy_file rather than looking next to the sources or in an install prefix).
 
-# --- optional extras from the sbg tree: rasp and rang -------------------------
-# rasp: RASP side-chain repacking (self-contained: its own headers in
-#   src/rasp/include, data RASP.ini and bbdep11.bin next to it). rasp finds the
-#   data at run time: $RASP_DATA, then the directory of the executable, then
-#   ../src/rasp from it (bin/ of this repository). RCD_RASP_DATA, empty by default,
-#   adds a compiled-in directory as a last resort; no path is compiled in otherwise.
+# --- optional extra from the sbg tree: rang ------------------------------------
 # rang: random phi/psi generation, writing the Dunbrack PDFs that
 #   libenergy/rama.cpp reads.
-# Only Intel makefiles existed for them (rasp: -g -O3; rang: -O3 -inline-level=2,
-# -static, links pdb2). The GCC flags below are those of rcd: new, not inherited.
-option(RCD_BUILD_EXTRA_TOOLS "Also build rasp and rang (from the sbg tree)" OFF)
+# Only Intel makefiles existed for it (-O3 -inline-level=2, -static, links pdb2).
+# The GCC flags below are those of rcd: new, not inherited.
+# (rasp, the RASP side-chain repacking program, was built here too until
+# 2027-01-02, when it was deleted: nothing ran it.)
+option(RCD_BUILD_EXTRA_TOOLS "Also build rang (from the sbg tree)" OFF)
 if(RCD_BUILD_EXTRA_TOOLS)
-  add_executable(rasp ${SRC}/rasp/rasp.cpp)
-  target_include_directories(rasp PRIVATE ${SRC}/rasp)
-  set(RCD_RASP_DATA "" CACHE PATH "Last-resort directory of RASP.ini and bbdep11.bin, compiled into rasp (empty: none)")
-  if(RCD_RASP_DATA)
-    target_compile_definitions(rasp PRIVATE "RASP_DATA_PATH=\"${RCD_RASP_DATA}\"")
-  endif()
   add_executable(rang ${SRC}/rang/rang.cpp)
   target_include_directories(rang PRIVATE ${LIBSRC} ${CHACONLIB_INCLUDES})
   target_link_libraries(rang PRIVATE pdb tools chacon::cli)
   if(RCD_INTEL)
-    target_compile_options(rasp PRIVATE -g -O3)
-    target_link_options(rasp PRIVATE -O3)
     target_compile_options(rang PRIVATE -O3 -inline-level=2)
     target_link_options(rang PRIVATE -static -O3)
   else()
-    target_compile_options(rasp PRIVATE ${RCD_OPT} -O3)
     target_compile_options(rang PRIVATE ${RCD_OPT} -O3)
   endif()
-  set_target_properties(rasp PROPERTIES OUTPUT_NAME rasp_${_toolchain})
   set_target_properties(rang PROPERTIES OUTPUT_NAME rang_${_toolchain})
 endif()
 

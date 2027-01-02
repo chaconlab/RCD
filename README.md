@@ -60,9 +60,8 @@ of the tree if the shipped binaries must stay untouched. `build*/` is git-ignore
 | `RCD_MPI` | `OFF` | Build the MPI version: defines `MPI_RELEASE` and links `MPI::MPI_CXX`. The executable becomes `rcd_mpi_<flavour>`. |
 | `RCD_INTEL` | `OFF` | Use Intel `icpx` and MKL instead of the compiler CMake finds and LAPACK. Every target is `-O3`; libraries add `-inline-level=2`. |
 | `RCD_USE_ENV_FLAGS` | `OFF` | Keep `CXXFLAGS`/`CFLAGS`/`CPPFLAGS`/`LDFLAGS` from the environment. By default they are cleared before `project()`, so an active conda environment cannot change the build flags and the numbers with them. |
-| `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rasp` (RASP side-chain repacking) and `rang` (random phi/psi generation). |
+| `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rang` (random phi/psi generation). |
 | `RCD_CHACONLIB_TAG` | `6685764` | chaconlib commit to build against. |
-| `RCD_RASP_DATA` | empty | Last-resort directory of `RASP.ini` and `bbdep11.bin`, compiled into `rasp`. `rasp` looks first in `$RASP_DATA`, next to its executable and in `../src/rasp` from it, so the repository's `bin/rasp_gcc` needs nothing. Only with `RCD_BUILD_EXTRA_TOOLS=ON`. |
 | `CMAKE_BUILD_TYPE` | `Release` | Keep the default; the optimisation flags of every target are set explicitly in `CMakeLists.txt`, and `CMAKE_CXX_FLAGS_RELEASE` is left empty so no `-DNDEBUG` is added. |
 
 No target is built with `-U_FORTIFY_SOURCE`, so glibc's `_FORTIFY_SOURCE` stays on tree-wide. The old
@@ -104,7 +103,7 @@ compiler id becomes `GNU`, and the identity check after `project()` stops the co
 The optional extras:
 
 ```bash
-cmake -S . -B build-extra -DRCD_BUILD_EXTRA_TOOLS=ON && cmake --build build-extra -j   # -> bin/rasp_gcc, bin/rang_gcc
+cmake -S . -B build-extra -DRCD_BUILD_EXTRA_TOOLS=ON && cmake --build build-extra -j   # -> bin/rang_gcc
 ```
 
 ## Tests
