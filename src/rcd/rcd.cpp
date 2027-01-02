@@ -921,7 +921,7 @@ static void flanking_residues(Macromolecule *protein, int sel_Ch, int start, int
 // anchor, the coaux load over the Ct anchor), so returning only the sequence letter
 // would leave those uses without their object.
 static char *anchor_backbone_sequence(Macromolecule *protein, int sel_Ch, int res,
-                                      char *debug_pdb, char *anchor_name, int pid,
+                                      const char *debug_pdb, const char *anchor_name, int pid,
                                       Macromolecule *&anchor)
 {
 	Condition *cond= new Condition(-1,-1,-1,-1,sel_Ch,sel_Ch,res,res,-1,-1);
@@ -1620,7 +1620,7 @@ static void map_index_h3(int *map_index, float *merge_index, int nr_loop, int h3
 static void show_maps(float ***maps, int n, int size2D, const char *basename)
 {
 	char name[100];
-	char num[10];
+	char num[16];
 	char ext[]=".map";
 	for(int i=0; i<n; i++)
 	{
@@ -1837,7 +1837,6 @@ int main(int argc, char** argv)
 
 
 	set_run_defaults();
-	float Ctomega[4], Ntomega[4];
 
 
 	float bump_cutoff; // Bump filtering cutoff sigma
@@ -1878,12 +1877,9 @@ int main(int argc, char** argv)
 	bool &simCC_switch = opt.simCC_switch;
 	bool &no_ntpsi = opt.no_ntpsi;
 	bool &no_ctphi = opt.no_ctphi;
-	bool &clst_switch = opt.clst_switch;
-	float &clst_dis = opt.clst_dis;
 	float &omega_sigma = opt.omega_sigma;
 	double &factor_co = opt.factor_co;
 	double &factor_ocb = opt.factor_ocb;
-	double &factor_clashes = opt.factor_clashes;
 	double &factor_cacb = opt.factor_cacb;
 	float &kick_factor = opt.kick_factor;
 	float &kick_thr = opt.kick_thr;
@@ -1895,12 +1891,10 @@ int main(int argc, char** argv)
 	int &presampling = opt.presampling;
 	int &emodel = opt.emodel;
 	float &bonding_factor = opt.bonding_factor;
-	bool &notbest_switch = opt.notbest_switch;
 	int &loco_best = opt.loco_best;
 	int &loco_notbest = opt.loco_notbest;
 	bool &trama_switch = opt.trama_switch;
 	int &nrama = opt.nrama;
-	bool &rama_switch = opt.rama_switch;
 	bool &h1_switch = opt.h1_switch;
 	bool &h2_switch = opt.h2_switch;
 	bool &h3_switch = opt.h3_switch;
@@ -1940,8 +1934,8 @@ int main(int argc, char** argv)
 	//***********************************************************
 	// LOAD PROBABILITY DENSITY MAP: Dunbrack(TCB)
 	// Load Dunbrack's neighbor-dependent PDFs for Ramachandran-based potentials MAP (Dunbrack_TCB)
-	float *****allmaps; // Complete Ramachandran potential (20x20x20 = 8000 72x72 maps)
-	float ***h3maps;
+	float *****allmaps = NULL; // Complete Ramachandran potential (20x20x20 = 8000 72x72 maps)
+	float ***h3maps = NULL;
 	int h3size;
 	float h3step;
 	load_potential_maps(pid,emodel,rama_model,ab_switch,allmaps,h3maps,h3size,h3step);
@@ -2028,16 +2022,16 @@ int main(int argc, char** argv)
 	Stat *energies 		= new Stat(cycles);    //  Stat object for Energies
 	Stat *energies_intra= new Stat(cycles);    //  Stat object for Intra-Energies
 	Stat *energies_extra= new Stat(cycles);    //  Stat object for Extra-Energies
-	Stat *energies_presampling; //  Stat object for the PreSampling Energies
+	Stat *energies_presampling = NULL; //  Stat object for the PreSampling Energies
 	if(presampling_switch)
 		energies_presampling = new Stat(presampling);
 	Stat *scores = new Stat(cycles);    //  Stat object for Scores (ods LOCO-ICOS energies), it may be Energy or Cross-correlation
-	Stat *ccorrs;    //  Stat object for Cross-Correlations
+	Stat *ccorrs = NULL;    //  Stat object for Cross-Correlations
 	if(em_switch && (emodel == 1 || emodel == 5 || emodel == 56) ) // Only save ccorrs if Energies are also requested
 		ccorrs = new Stat(cycles);    //  Stat object for Cross-Correlations
 	Stat *dih_found 	= new Stat(cycles);    //  Stat object for dihedral found of loop
-	Stat *rmsdprofile; //  Stat object to save a profile of rmsd evolution on one run
-	Stat *counterprofile;//  Stat object to save a profile of counter perturbation related to rmsd evolution
+	Stat *rmsdprofile = NULL; //  Stat object to save a profile of rmsd evolution on one run
+	Stat *counterprofile = NULL;//  Stat object to save a profile of counter perturbation related to rmsd evolution
 	SummaryStats stats;	// the per-PDB columns of results.txt (summary_stats.h)
 	stats.allocate(ind);
 
@@ -2066,13 +2060,13 @@ int main(int argc, char** argv)
 
 	// ICOS initialization stuff...
 	double icosVertices[NVERT][3]; // Icosaedron vertices (size = 1.0)
-	double ****loco; // Loco energy data: loco[NAAS][NAAS][NDIS][NTRI]
+	double ****loco = NULL; // Loco energy data: loco[NAAS][NAAS][NDIS][NTRI]
 	if(emodel == 1) // ICOSA
 		loco = load_icosa(file_energy, icosVertices);
 
 	// KORP initialization stuff...
-	korp *korpmap; // KORP's map structure with all stuff required...
-	frame *frames; // Environment frames
+	korp *korpmap = NULL; // KORP's map structure with all stuff required...
+	frame *frames = NULL; // Environment frames
 	frame *framesloop; // Loop frames
 	contact *contacts = NULL; // Contacts array
 	int ncont; // Number of contacts
@@ -2112,36 +2106,28 @@ int main(int argc, char** argv)
 		//		- end residue anchor ends at CO; anchor = N, CA & CO
 		//	mind implementation single point
 
-		int startres;	//  start position of first amino acid residue in PDB-file: at first initialized at 1
 		//  but determined from reading in PDB-file
 		double 	rmsd;	//  Computed RMSD value each iteration/loop closure*/
 		long int counter_cycles_total;	//counter number executed cycles in total
 		long int counter_cycles_single;	//counter number executed cycles per loop closure -locally
 		long int total_counter;		//counter number executed cycles per loop closure in total
 		long int counter_path;		// counter loop closure trajectory
-		long int counter_failed;		// counter failed loop closures
 
 		int ibond;       		// rotation bond in active computation following order actual bonds
-		int ibond_r;		// rotation bond in randomization following order actual bonds
-		double 	angle_r;	// dihedral angle value in randomization procedure
+		double 	angle_r = 0.0;	// dihedral angle value in randomization procedure
 		int bond_previous;	// Track of the bond that was previously rotated: previously rotated bond in algorithm itself
 		int size_path;		// Size of the array to save the loop closuretrajectory
-		int range_mod;		// number of rotatable bond modified for variable choice of DoF
 
 		//	Loop variables
 		int nr_loop;		// numbers of residues of protein loop without end anchors
 		int last;			// index last atom of the protein loop itself (first atom of Ct anchor)
-		int	range;		// number of rotatable bonds from which one can choose
 		int	nr_atoms_loop;	// total number of atoms in the loop
-		int	start_co_prot;	// start index loop in backbone complete protein
 
 		ibond 		        	= 2;
-		range_mod 				= 5;
 		counter_cycles_total 	= 0;
 		counter_cycles_single 	= 0;
 		total_counter			= 0;
 		counter_path			= 0;
-		counter_failed			= 0;
 
 		nr_loop		= end - start - 1; // number of intermediate residues (without anchors)
 
@@ -2179,15 +2165,8 @@ int main(int argc, char** argv)
 		nr_atoms_loop 	= 3 * (nr_loop + 2);
 		size_path		= max_path*nr_atoms_loop; /*Size set to allow for maximum number of iterations*/
 		last		= 3 * nr_loop + 3;
-		range		= 2 * nr_loop + 1;
-		start_co_prot 	= 3 * (start - 1);
-		startres 		= 1;
 
 		//CHANGE INTEGER TO CORRECT SIZE FOR ALGORITHM
-		if (switch_dof == 1)
-			range_mod	= range + 1;
-		else if (switch_dof == 0)
-			range_mod  	= range;
 
 		//INTERNAL COORDINATE ARRAYS
 		double *bond_length 	;
@@ -2259,8 +2238,9 @@ int main(int argc, char** argv)
 		}
 		int lon=0;
 		current_pdb_name[0] = ' ';
-		lon=strlen(pdbfile[i_pdb].string)-4;
-		strncpy(current_pdb_name,pdbfile[i_pdb].string, lon);
+		lon=strlen(pdbfile[i_pdb].string) > 4 ? strlen(pdbfile[i_pdb].string)-4 : 0; // the name without ".pdb"
+		if(lon > LENGTH_LINE-1) lon = LENGTH_LINE-1;
+		memcpy(current_pdb_name,pdbfile[i_pdb].string, lon);
 		current_pdb_name[lon] = '\0';
 		// END INITIALIZATION of Pieter's variables
 
@@ -2408,8 +2388,8 @@ int main(int argc, char** argv)
 		int *iseql=NULL; // mobile loop sequence in integer indices
 		int *iseqe=NULL; // non-mobile (environment) sequence in integer indices
 		float *coorde; // array with the coordinates of the non-mobile region (environment)
-		int nseqe; // Number of environment residues
-		int anchorNt,anchorCt;
+		int nseqe = 0; // Number of environment residues
+		int anchorNt = 0,anchorCt = 0;
 		if(emodel == 1 || emodel == 5 || emodel == 56) // ICOSA or KORP per-PDB stuff...
 		{
 			// Get non-mobile region (environment)
@@ -2922,7 +2902,7 @@ int main(int argc, char** argv)
 		mol=protein->select_cpy(condC, false);  // full coordinates without anchors (except mobile loop)
 		Macromolecule *box = mol->select_Box(centroid,xam);
 
-		Macromolecule *box2;
+		Macromolecule *box2 = NULL;
 		vlVolume *vol;
 		if(sidechain == 3) // Whatever sidechain present in input PDB
 		{
@@ -2973,24 +2953,6 @@ int main(int argc, char** argv)
 		vlStep m_step = vol->stepping();
 		stepy = m_step.y();
 		stepz = m_step.z();
-		float posV[3];
-		int stepV[3];
-		float unitV[3];
-		int limitV[3];
-		unitV[0] = unitsx;
-		unitV[1] = unitsy;
-		unitV[2] = unitsz;
-		limitV[0] = limitx;
-		limitV[1] = limity;
-		limitV[2] = limitz;
-		stepV[0] = m_step.x();
-		stepV[1] = stepy;
-		stepV[2] = stepz;
-		vlPoint3f posVol;
-		vol->getPosition(&posVol);
-		posV[0] = posVol.x();
-		posV[1] = posVol.y();
-		posV[2] = posVol.z();
 
 
 
@@ -3011,7 +2973,6 @@ int main(int argc, char** argv)
 		double *spinor6;
 		double *spinor7;
 		double *full;
-		double *fullr;
 		double *posespinor; 										/*spinor for correct start orientation						*/
 		double *posespinor2;										/*auxiliary spinor for correct start orientation reversely 	*/
 		double *between;
@@ -3028,7 +2989,6 @@ int main(int argc, char** argv)
 		spinor6  	= 	(double*) malloc(sizeof(double)*4); 		/*in principle only size 2 integrated approach*/
 		spinor7     = 	(double*) malloc(sizeof(double)*4);  		/*in principle only size 2 integrated approach*/
 		full    	= 	(double*) malloc(sizeof(double)*4);  		/*in principle only size 2 integrated approach*/
-		fullr    	= 	(double*) malloc(sizeof(double)*4);  		/*in principle only size 2 integrated approach*/
 		posespinor  = 	(double*) malloc(sizeof(double)*4);
 		posespinor2 = (double*) malloc(sizeof(double)*4);
 		between 	= 	(double*) malloc(sizeof(double)*4);
@@ -3160,14 +3120,6 @@ int main(int argc, char** argv)
 			} // MON: I'm "previous"
 
 
-			Ctomega[0]=-178; // N-92
-			Ctomega[1]= 178; // N-93
-			Ctomega[2]= 178; // N-94
-			Ctomega[3]= 178; // N-95
-			Ntomega[0]=-176; // N-92
-			Ntomega[1]= 179; // N-93
-			Ntomega[2]=-178; // N-94
-			Ntomega[3]= 171; // N-95
 
 			// Set standard values for Omega dihedrals
 			for(int i = 3; i < nr_atoms_loop-1; i+=3 ) // i+1 --> OMEGA
@@ -3356,7 +3308,7 @@ int main(int argc, char** argv)
 				exit(1);
 			}
 
-			int seq_ct1ID, seq_nt1ID;
+			int seq_ct1ID = 0, seq_nt1ID = 0;
 
 			for (int j = 0; j < 20;j++)
 				if(*(seq_ct1)==AA[j].aa_name1)
@@ -3487,10 +3439,12 @@ int main(int argc, char** argv)
 
 					native_energy = rama_factor * rama_energy2(dihedral_angle_i, nr_atoms_loop/3, ramaps, size2D);
 					if(pid==0)
+					{
 						if(emodel == 6)
 							fprintf(stderr,"rcd> Native loop Rama energy: %f\n",native_energy);
 						else
 							fprintf(stderr,"rcd> Native loop KORP+RAMA energy: %f\n",native_energy + native_loco);
+					}
 
 				}
 			}
@@ -3884,7 +3838,6 @@ int main(int argc, char** argv)
 		save_counter = 0;			/*reset for new PDB loop*/
 		k 	   = 0;			/*reset for new PDB loop*/
 		totalk 	   = 0;			/*reset for new PDB loop*/
-		ibond_r 	   = 0;			/*just some value to make it work*/
 		timer1->start();							/*Start slow timer*/
 
 		float rmsd_total_sum = 0.0, rmsd_avg_solution = 0.0, rmsd_solution_sum = 0.0, rmsd_avg_gen = 0.0;
@@ -4352,8 +4305,6 @@ int main(int argc, char** argv)
 			//------------------------------------------
 			float rmsd_old=9999;
 			int rmsd_count=0;
-			int check_count=0;
-			int check_bond=0;
 
 			// *************
 			// FIX DIHEDRALS
@@ -4388,7 +4339,6 @@ int main(int argc, char** argv)
 			{
 				//  SELECT A VALID BOND
 				ibond = bondselect_marker(nr_atoms_loop, marker,&bond_previous,reverse); // SELECT RANDOM BOND
-				check_bond=0;
 
 				// OPTIMIZE
 				angle = bestangle_anchor_new(co->el,ibond,nr_atoms_loop,anchor_end->el,matrix->el,polpoint->el,anchorpoint->el,result1->el,result2->el,result3->el);
@@ -4457,10 +4407,12 @@ int main(int argc, char** argv)
 
 							// Psi --> WE ROTATE PSI AND FIX PHI
 							if (binmaps[ibond/3][indexphi][indexpsi] < rama_cutoff[ibond/3])
+							{
 								if(inside_rand)
 									angle = rang_index1D_dun(accs_phi[ibond/3][indexphi], size2D) + 0.087*(rg->Random() -0.5) - dihedral_angle[ibond+1]; // radians (+- 2.5 degrees)
 								else
 									angle = getoptpsi(indexphi, indexpsi, aux_index, binmaps, dihedral_angle, ibond/3, ibond, size2D, &opt_index, rama_cutoff[ibond/3]);
+							}
 						}
 					}
 					else // REVERSE == 1
@@ -4478,10 +4430,12 @@ int main(int argc, char** argv)
 
 							// Phi --> // WE ROTATE PHI AND FIX PSI
 							if (binmaps[j][indexphi][indexpsi] < rama_cutoff[j])
+							{
 								if(inside_rand)
 									angle = rang_index1D_dun(accs_psi[j][indexpsi], size2D)+0.087*(rg->Random() -0.5) - dihedral_angle[ibond+1]; // radians (+- 2.5 degrees)
 								else
 									angle = getoptphi(indexphi, indexpsi, aux_index, binmaps, dihedral_angle, j, ibond, size2D, &opt_index, rama_cutoff[j]);
+							}
 						}
 						else // Psi
 						{
@@ -4494,10 +4448,12 @@ int main(int argc, char** argv)
 
 							// Psi --> WE ROTATE PSI AND FIX PHI
 							if (binmaps[j][indexphi][indexpsi] < rama_cutoff[j])
+							{
 								if(inside_rand)
 									angle = rang_index1D_dun(accs_phi[j][indexphi], size2D)+0.087*(rg->Random() -0.5) - dihedral_angle[ibond+1]; // radians (+- 2.5 degrees)
 								else
 									angle = getoptpsi(indexphi, indexpsi, aux_index, binmaps, dihedral_angle, j, ibond, size2D, &opt_index, rama_cutoff[j]);
+							}
 						}
 					}
 					correctdihedral(&angle);
@@ -4534,7 +4490,6 @@ int main(int argc, char** argv)
 						dihedral_angle[ibond + 1] += angle;
 						correctdihedral(&dihedral_angle[ibond + 1]);
 						counter_passed++;
-						check_count=0;
 					}
 					else
 					{
@@ -5089,7 +5044,7 @@ int main(int argc, char** argv)
 					dummy /= 3;
 
 					if(debug_linear)
-						fprintf(stderr, "Final RMSD aprox. (%02d): %f --> final/initial: %f [%]\n", nn, dummy, 100*dummy/rmsd_zero);
+						fprintf(stderr, "Final RMSD aprox. (%02d): %f --> final/initial: %f [%%]\n", nn, dummy, 100*dummy/rmsd_zero);
 
 					// Preventing large angular displacements
 					if( mymax > linear_maxang )
@@ -5179,7 +5134,7 @@ int main(int argc, char** argv)
 						rmsd = rmsd_anchor3(co->el+last,anchor_end->el);
 
 						if(debug_linear)
-							fprintf(stdout, "True-rotation RMSD (%02d): %f --> final/initial: %f [%]\n",nn,rmsd, 100*rmsd/rmsd_zero);
+							fprintf(stdout, "True-rotation RMSD (%02d): %f --> final/initial: %f [%%]\n",nn,rmsd, 100*rmsd/rmsd_zero);
 					}
 
 					if(rmsd < linear_cutoff)
@@ -5626,7 +5581,7 @@ int main(int argc, char** argv)
 			// Initialize sorted array of energies
 			float se_min=1000000;
 			float se_max=-1000000;
-			int se_minp;
+			int se_minp = 0;
 			for(int u = 0; u < cycles; u++) 
 			{
 				se[u] = scores->array[u];
@@ -6225,7 +6180,7 @@ int main(int argc, char** argv)
 			stats.extra_clashes->array[i_pdb] = 100 * extra_clashes_avg / (double)cycles; // Store the number of times there is an extra-clash (clashes with map)
 
 			// Save results single PDB's in results.txt file
-			if( !(summary_file = summary_file =	fopen(res_path,"a+")) )
+			if( !(summary_file = fopen(res_path,"a+")) )
 			{
 				fprintf(stderr,"Sorry, unable to write file in a+ mode: %s --> Forcing exit!!!\n",res_path);
 				exit(1);
@@ -6247,11 +6202,6 @@ int main(int argc, char** argv)
 				fclose(summary_file);
 			}
 		}
-
-		time_t rawtime_path;	/*getting time data this PDB run*/
-		struct tm * timeinfo_f_path;
-		time ( &rawtime_path );
-		timeinfo_f_path = localtime ( &rawtime_path );
 
 		char 	file_name_output_path[LENGTH_LINE];									//	to store name of the output solutions pdb-file
 		char 	file_name_output_path3[LENGTH_LINE];								//	to store name of the output solutions txt-file
@@ -6627,7 +6577,7 @@ static void fill_dihedral_column(double *der, int col, const double *e, const do
 int der_anchor(double **p_der, double **co, int num_res, int reverse)
 {
 	bool debug = false; // set "true" to dump debug info
-	double *der;
+	double *der = NULL;
 	double e[3]; // Bond vector
 	int size,j=0;
 	int anchor_row = 3*(num_res-1); // First N,CA,C row of the Ct-anchor in "co"

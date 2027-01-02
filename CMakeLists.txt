@@ -40,6 +40,15 @@ endif()
 
 project(RCD VERSION 1.06 LANGUAGES CXX)
 
+# RCD_WERROR=ON turns every compiler warning into an error, chaconlib included (it is
+# fetched below, so it gets the flag too). The sources build without a warning under
+# gcc 13 with the flags of this file; off by default so a newer compiler that adds a
+# warning does not break the build. Verification builds should turn it on.
+option(RCD_WERROR "Treat compiler warnings as errors" OFF)
+if(RCD_WERROR)
+  add_compile_options(-Werror)
+endif()
+
 # Catch -DRCD_INTEL=ON combined with a non-Intel compiler (e.g. an inherited
 # CMAKE_CXX_COMPILER or CC/CXX in the environment) instead of building gcc objects
 # with Intel flags and naming the result rcd_intel.
@@ -73,7 +82,7 @@ set(SRC ${CMAKE_SOURCE_DIR}/src)
 # the same as when the sources sat in src/.
 #   local checkout instead of the download:
 #   cmake -B build -DFETCHCONTENT_SOURCE_DIR_CHACONLIB=/path/to/chaconlib
-set(RCD_CHACONLIB_TAG "539136d488f83b783d9142ee6c26ee6bcec636a8" CACHE STRING "chaconlib commit or tag to build against")
+set(RCD_CHACONLIB_TAG "ef65f4cb42d8996ff93ac88614259bb863d631a6" CACHE STRING "chaconlib commit or tag to build against")
 include(FetchContent)
 FetchContent_Declare(chaconlib
   GIT_REPOSITORY https://github.com/chaconlab/chaconlib.git
@@ -101,7 +110,7 @@ if(RCD_INTEL)
   set(RCD_LIB_OPT ${RCD_OPT} -inline-level=2)   # the old rcd (executable) build did not use -inline-level
   set(RCD_O2      -O3)
 else()
-  set(RCD_OPT     -g -Wall -fmessage-length=0)
+  set(RCD_OPT     -g -Wall -Wextra -fmessage-length=0)
   set(RCD_LIB_OPT ${RCD_OPT})
   set(RCD_O2      -O2)
 endif()
