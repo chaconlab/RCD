@@ -6707,6 +6707,7 @@ if (pid==0 && switch_file==1)	//	Write parameter settings to summary report
 	}
 	freeKORP(korpmap); // NULL-safe
 	free_allrama(allmaps, rama_model, size2D);
+	free_h3(h3maps); // Dunbrack H3 maps (read_h3), NULL when not loaded
 	free_dunbrack(pdfs, size2D);
 	stats.release();
 	delete timer1;
