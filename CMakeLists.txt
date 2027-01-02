@@ -82,7 +82,7 @@ set(SRC ${CMAKE_SOURCE_DIR}/src)
 # the same as when the sources sat in src/.
 #   local checkout instead of the download:
 #   cmake -B build -DFETCHCONTENT_SOURCE_DIR_CHACONLIB=/path/to/chaconlib
-set(RCD_CHACONLIB_TAG "6ab147a7ac5ec0e094f56f67d1713d628927c6dd" CACHE STRING "chaconlib commit or tag to build against")
+set(RCD_CHACONLIB_TAG "6685764e64546d8c70a6a9acea8588ef53b2ed0f" CACHE STRING "chaconlib commit or tag to build against")
 include(FetchContent)
 FetchContent_Declare(chaconlib
   GIT_REPOSITORY https://github.com/chaconlab/chaconlib.git
@@ -186,7 +186,7 @@ add_executable(rcd ${SRC}/rcd/rcd.cpp ${SRC}/rcd/rcd_globals.cpp ${SRC}/rcd/para
 target_include_directories(rcd PRIVATE ${SRC}/rcd/include ${SRC} ${LIBSRC} ${CHACONLIB_INCLUDES})
 target_compile_options(rcd PRIVATE ${RCD_OPT} -O3)
 target_compile_definitions(rcd PRIVATE VOLUME_INCLUDED)
-target_link_libraries(rcd PRIVATE ga energy pdb volume tools chacon::cli ${RCD_LAPACK} rt)
+target_link_libraries(rcd PRIVATE ga energy pdb volume tools chacon::xtc chacon::cli ${RCD_LAPACK} rt)
 
 # No -U_FORTIFY_SOURCE anywhere. The former build carried it on the tools, pdb and
 # volume targets because the static element table in libpdb/Atomo.cpp copies

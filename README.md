@@ -61,7 +61,7 @@ of the tree if the shipped binaries must stay untouched. `build*/` is git-ignore
 | `RCD_INTEL` | `OFF` | Use Intel `icpx` and MKL instead of the compiler CMake finds and LAPACK. Every target is `-O3`; libraries add `-inline-level=2`. |
 | `RCD_USE_ENV_FLAGS` | `OFF` | Keep `CXXFLAGS`/`CFLAGS`/`CPPFLAGS`/`LDFLAGS` from the environment. By default they are cleared before `project()`, so an active conda environment cannot change the build flags and the numbers with them. |
 | `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rasp` (RASP side-chain repacking) and `rang` (random phi/psi generation). |
-| `RCD_CHACONLIB_TAG` | `6ab147a` | chaconlib commit to build against. |
+| `RCD_CHACONLIB_TAG` | `6685764` | chaconlib commit to build against. |
 | `RCD_RASP_DATA` | empty | Last-resort directory of `RASP.ini` and `bbdep11.bin`, compiled into `rasp`. `rasp` looks first in `$RASP_DATA`, next to its executable and in `../src/rasp` from it, so the repository's `bin/rasp_gcc` needs nothing. Only with `RCD_BUILD_EXTRA_TOOLS=ON`. |
 | `CMAKE_BUILD_TYPE` | `Release` | Keep the default; the optimisation flags of every target are set explicitly in `CMakeLists.txt`, and `CMAKE_CXX_FLAGS_RELEASE` is left empty so no `-DNDEBUG` is added. |
 
@@ -250,6 +250,11 @@ following simple format, one loop per line:
 
    -d <float>,  --rmsd <float>
       Minimum anchor RMSD distance in Angstroms (default=0.1) 
+
+   --xtc
+     Saves the Multi-PDB outputs (*_closed, *_initial and *_traj) as GROMACS
+     .xtc files, each plus a one-model PDB with the atom names (*_top.pdb).
+     (default=disabled)
 
    --bench
       Considers non-native workflow but just using native-coordinates for

@@ -31,6 +31,7 @@
 // Add -I/home/mon/mpi/include to Intel-MPI release and Compile it with /usr/local/openmpi/bin/mpiCC
 
 #include <cli/CmdLine.h>
+#include <libxtc/include/xtc.h> // .xtc trajectories
 #include "libga/include/rcd_stuff.h" // Mon: Now all includes are in rcd_stuff.h header...
 #include "libga/include/timer.h"	 // I don't know why this must be here... otherwise multi-declaration errors appear.
 
@@ -118,6 +119,7 @@ struct RcdOptions
 	bool folder_name = false;
 	bool rmsd_O = true;
 	bool save_movie = false;
+	bool save_xtc = false; // save the Multi-PDB outputs as .xtc
 	bool sim_text = false;
 	bool simIC_switch = false;
 	bool simCC_switch = false;
@@ -370,6 +372,9 @@ static void parse_options(int argc, char** argv, RcdOptions &o)
 
 		SwitchArg NoSaveClosed("","nosave_closed", "Disable all closed loops output as a Multi-PDB file. (default=disabled)", true);
 		cmd.add( NoSaveClosed );
+
+		SwitchArg Xtc("","xtc", "Saves the Multi-PDB outputs (*_closed, *_initial and *_traj) as GROMACS .xtc files, each plus a one-model PDB with the atom names (*_top.pdb). (default=disabled)", false);
+		cmd.add( Xtc );
 
 		SwitchArg SaveInitial("","save_initial", "Save all initial loops in Multi-PDB format. (default=disabled)", true);
 		cmd.add( SaveInitial );
@@ -671,6 +676,7 @@ static void parse_options(int argc, char** argv, RcdOptions &o)
 		pass_factor = Pass_Factor.getValue();
 		sidechain = Sidechain.getValue();
 
+		o.save_xtc = Xtc.isSet();
 		if(NoSaveClosed.isSet())
 			save_closed = false;
 		else
@@ -1207,6 +1213,73 @@ static void write_logbootstrap(const char *folder, const char *pdb_name, double 
 // call sites now say which file they want instead of how to paste its name together.
 // The folder and the PDB name are arguments because they are main()'s locals, not
 // globals; making them globals to save two words per call would be the worse trade.
+// The atoms of a loop go to "x" as multiPDB_cg() writes them (the .xtc twins of the
+// Multi-PDB writers of libga, same arguments). pdb: name of the Multi-PDB; the output is
+// <name>.xtc, and <name>_top.pdb with the first loop.
+static void add_atom(std::vector<double> &x, const double *pos)
+{
+	x.insert(x.end(), pos, pos+3);
+}
+
+static void xtc_report(xtc::Writer &out, const std::string &file)
+{
+	if(out.close())
+		printf("rcd> Saved %s (%d loops), with the atom names in %s\n", file.c_str(), out.frames(), xtc::top_name(file).c_str());
+	else
+		fprintf(stderr, "rcd> Error: loops not saved: %s\n", out.error().c_str());
+}
+
+static void multiXTC_cg(double **co, double **p1co, int number_loops, int number_residues, const char *pdb, char **secu, int start, int mode, char chain)
+{
+	const std::string file = xtc::xtc_name(pdb);
+	std::vector<double> x;
+	xtc::Writer out;
+	bool ok = out.open(file);
+	for(int i = 0; i < number_loops && ok; i++)
+	{
+		x.clear();
+		for(int j = 0; j < number_residues; j++)
+		{
+			int index = (i*number_residues + j)*3;
+			for(int k = 0; k < 3; k++) // N, CA, C
+				add_atom(x, co[index+k]);
+			if(mode == 1 || mode == 3)
+				add_atom(x, p1co[index+2]); // O
+			if((mode == 2 || mode == 3) && strcmp(secu[j],"GLY") != 0)
+				add_atom(x, p1co[index+1]); // CB
+		}
+		if(i == 0)
+		{
+			multiPDB_cg(co, p1co, 1, number_residues, xtc::top_name(file).c_str(), secu, start, mode, chain);
+			ok = out.check_topology(x);
+		}
+		ok = ok && out.add(i+1, x);
+	}
+	xtc_report(out, file);
+}
+
+static void multiXTC_write(double **co, int number_loops, int number_residues, const char *pdb)
+{
+	const std::string file = xtc::xtc_name(pdb);
+	std::string top = xtc::top_name(file);
+	std::vector<double> x;
+	xtc::Writer out;
+	bool ok = out.open(file);
+	for(int i = 0; i < number_loops-1 && ok; i++) // the last one is left out, as in multiPDB_write()
+	{
+		x.clear();
+		for(int j = 0; j < number_residues*3; j++)
+			add_atom(x, co[i*number_residues*3 + j]);
+		if(i == 0)
+		{
+			multiPDB_write(co, 2, number_residues, &top[0]); // writes one model
+			ok = out.check_topology(x);
+		}
+		ok = ok && out.add(i+1, x);
+	}
+	xtc_report(out, file);
+}
+
 static void pdb_output_path(char *dest, const char *folder, const char *pdb_name, const char *suffix)
 {
 	strcpy(dest,folder);
@@ -1873,6 +1946,7 @@ int main(int argc, char** argv)
 	bool &folder_name = opt.folder_name;
 	bool &rmsd_O = opt.rmsd_O;
 	bool &save_movie = opt.save_movie;
+	const bool save_xtc = opt.save_xtc;
 	bool &sim_text = opt.sim_text;
 	bool &simIC_switch = opt.simIC_switch;
 	bool &simCC_switch = opt.simCC_switch;
@@ -6212,7 +6286,10 @@ int main(int argc, char** argv)
 		{
 
 			pdb_output_path(file_name_output_path, folder_later, current_pdb_name, "_traj.pdb");
-			multiPDB_write(path->el,counter_path,nr_loop+2,file_name_output_path);
+			if(save_xtc)
+				multiXTC_write(path->el,counter_path,nr_loop+2,file_name_output_path);
+			else
+				multiPDB_write(path->el,counter_path,nr_loop+2,file_name_output_path);
 		}
 
 		if (pid==0 && switch_solutions == 1)	/*save all found solutions*/
@@ -6222,12 +6299,18 @@ int main(int argc, char** argv)
 			if(save_closed)
 			{
 				pdb_output_path(file_name_output_path, folder_later, current_pdb_name, "_closed.pdb");	/*PDB format*/
-				multiPDB_cg(co_sol->el,p1co_sol->el,cycles,nr_loop+2,file_name_output_path,secu,start,cg_mode,in_chain);	    /*full backbone: PDB format?*/ /*All solutions*/
+				if(save_xtc)
+					multiXTC_cg(co_sol->el,p1co_sol->el,cycles,nr_loop+2,file_name_output_path,secu,start,cg_mode,in_chain);
+				else
+					multiPDB_cg(co_sol->el,p1co_sol->el,cycles,nr_loop+2,file_name_output_path,secu,start,cg_mode,in_chain);	    /*full backbone: PDB format?*/ /*All solutions*/
 			}
 			if(save_initial)
 			{
 				pdb_output_path(file_name_output_path4, folder_later, current_pdb_name, "_initial.pdb");	/*TXT format*/
-				multiPDB_cg(co_soli->el,p1co_soli->el,cycles,nr_loop+2,file_name_output_path4,secu,start,cg_mode,in_chain);	    /*full backbone: PDB format?*/ /*All solutions*/
+				if(save_xtc)
+					multiXTC_cg(co_soli->el,p1co_soli->el,cycles,nr_loop+2,file_name_output_path4,secu,start,cg_mode,in_chain);
+				else
+					multiPDB_cg(co_soli->el,p1co_soli->el,cycles,nr_loop+2,file_name_output_path4,secu,start,cg_mode,in_chain);	    /*full backbone: PDB format?*/ /*All solutions*/
 			}
 		}
 

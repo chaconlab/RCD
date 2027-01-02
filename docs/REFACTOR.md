@@ -21,7 +21,7 @@ extraction, on 2026-12-30, recorded 4764).
 | Original state | an empty repository (2024-06-20) with its content in the "Version 0.0" commit (2026-11-05, the upstream import) |
 | Build before | Eclipse CDT generated makefiles per module and configuration (`Release_gcc`, `Release_intel`, `Release_MPI_gcc`), driven by hand; `compile_rcd.sh` wrapped them until the first CMake build (2026-11-05) |
 | Version now | `main`. On 2027-01-01 the history was squashed into a single commit, so the commits this record describes are no longer in git; they are identified below by date and content. |
-| chaconlib pin | `6ab147a` (`RCD_CHACONLIB_TAG`, full `6ab147a7ac5ec0e094f56f67d1713d628927c6dd`) |
+| chaconlib pin | `6685764` (`RCD_CHACONLIB_TAG`, full `6685764e64546d8c70a6a9acea8588ef53b2ed0f`) |
 
 The last commit of the imported state was "README: add MPI quick test" (2026-11-05). Everything after it
 was refactor work.
