@@ -61,7 +61,7 @@ of the tree if the shipped binaries must stay untouched. `build*/` is git-ignore
 | `RCD_INTEL` | `OFF` | Use Intel `icpx` and MKL instead of the compiler CMake finds and LAPACK. Every target is `-O3`; libraries add `-inline-level=2`. |
 | `RCD_USE_ENV_FLAGS` | `OFF` | Keep `CXXFLAGS`/`CFLAGS`/`CPPFLAGS`/`LDFLAGS` from the environment. By default they are cleared before `project()`, so an active conda environment cannot change the build flags and the numbers with them. |
 | `RCD_BUILD_EXTRA_TOOLS` | `OFF` | Also build `rang` (random phi/psi generation). |
-| `RCD_CHACONLIB_TAG` | `92bef49` | chaconlib commit to build against. |
+| `RCD_CHACONLIB_TAG` | `94b0fad` | chaconlib commit to build against. |
 | `CMAKE_BUILD_TYPE` | `Release` | Keep the default; the optimisation flags of every target are set explicitly in `CMakeLists.txt`, and `CMAKE_CXX_FLAGS_RELEASE` is left empty so no `-DNDEBUG` is added. |
 
 No target is built with `-U_FORTIFY_SOURCE`, so glibc's `_FORTIFY_SOURCE` stays on tree-wide. The old
